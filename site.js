@@ -7,9 +7,30 @@ const sakla = () => { try { sessionStorage.setItem('miknatis', JSON.stringify(D)
 /* menü */
 const mm = $('#mm'); $('.hbtn').onclick = () => mm.showModal(); $('button', mm).onclick = () => mm.close(); $$('a', mm).forEach(a => a.addEventListener('click', () => mm.close()));
 
+/* ekran kartı olmayan cihazlar için aynı alanın hafif, iki boyutlu çizimi */
+const Alan2 = (tuval, { kutup, maske, renk, sik }) => {
+  const c = tuval.getContext('2d'); if (!c) return null; let W = 0, H = 0, P = []; const A = { guc: 1, yavas: innerWidth > 820 }, r8 = renk.map(x => Math.round(x * 255)).join();
+  A.boyut = () => { const b = tuval.getBoundingClientRect(); const o = Math.min(devicePixelRatio || 1, 2); W = b.width; H = b.height; tuval.width = W * o; tuval.height = H * o; c.setTransform(o, 0, 0, o, 0, 0); const g = Math.max(12.5 / sik, Math.sqrt(W * H / 3200)); let s = 7; const r = () => (s = s * 16807 % 2147483647) / 2147483647; P = []; for (let y = 0; y < H + g; y += g) for (let x = 0; x < W + g; x += g) P.push([x + (r() - .5) * g * 1.1, y + (r() - .5) * g * 1.1, r() * 6.283]); };
+  A.ciz = () => {
+    const q = kutup(W, H), m = maske ? maske() : null, k = Array.from({ length: 6 }, () => new Path2D()); c.clearRect(0, 0, W, H);
+    for (const [nx, ny, n] of P) {
+      let bx = 0, by = 0, cx = 0, cy = 0;
+      for (const [x, y, z] of q) { const dx = nx - x, dy = ny - y, d = dx * dx + dy * dy + 500, e = Math.min(.32, 1500 / d); bx += z * dx / d; by += z * dy / d; cx -= dx * e; cy -= dy * e; }
+      const l = Math.hypot(bx, by), g = l * 520 * A.guc, s = cl((g - .1) / 3.1), a = cl((g - .05) / .85);
+      let rx = Math.cos(n), ry = Math.sin(n), ux = bx / (l + 1e-6), uy = by / (l + 1e-6); if (ux * rx + uy * ry < 0) { ux = -ux; uy = -uy; } rx += (ux - rx) * a; ry += (uy - ry) * a;
+      const L = (4 + 7.5 * s) / (Math.hypot(rx, ry) || 1); let al = .2 + .75 * s;
+      if (m) { const ex = Math.max(m[0] - nx, nx - m[2], 0), ey = Math.max(m[1] - ny, ny - m[3], 0); al *= .07 + .93 * cl(Math.hypot(ex, ey) / 110); }
+      const X = nx + cx * A.guc, Y = ny + cy * A.guc, j = k[Math.min(5, al * 6 | 0)]; j.moveTo(X - rx * L, Y - ry * L); j.lineTo(X + rx * L, Y + ry * L);
+    }
+    k.forEach((j, i) => { c.strokeStyle = `rgba(${r8},${(i + .5) / 6})`; c.lineWidth = 1.2 + i * .22; c.stroke(j); });
+  };
+  A.boyut(); return A; };
+
 /* demir tozu alanı: her toz, kutupların toplam alanına göre döner */
 const Alan = (tuval, { kutup, maske, renk, sik = 1 }) => {
-  const gl = tuval.getContext('webgl2', { antialias: true, premultipliedAlpha: false }); if (!gl) return null;
+  if (innerWidth < 821) return Alan2(tuval, { kutup, maske, renk, sik });
+  const gl = tuval.getContext('webgl2', { antialias: true, premultipliedAlpha: false, failIfMajorPerformanceCaveat: true }); if (!gl) return Alan2(tuval, { kutup, maske, renk, sik });
+  const bilgi = gl.getExtension('WEBGL_debug_renderer_info'); if (bilgi && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(bilgi.UNMASKED_RENDERER_WEBGL))) { const y = tuval.cloneNode(); tuval.replaceWith(y); gl.getExtension('WEBGL_lose_context')?.loseContext(); return Alan2(y, { kutup, maske, renk, sik }); }
   const sh = (tip, k) => { const s = gl.createShader(tip); gl.shaderSource(s, k); gl.compileShader(s); return s; }, p = gl.createProgram();
   gl.attachShader(p, sh(gl.VERTEX_SHADER, `#version 300 es
   in vec2 k;in vec3 n;uniform vec2 ek;uniform vec3 ku[3];uniform int ks;uniform float guc;uniform vec4 mk;out float al;
@@ -29,23 +50,29 @@ const Alan = (tuval, { kutup, maske, renk, sik = 1 }) => {
 
 /* açılış: sürüklenen mıknatıs */
 const ac = $('.ac');
-if (ac) { const mk = $('.mik'), y = $('.y', ac), S = { x: 0, y: 0, a: 0, hx: 0, hy: 0, ha: 0 }; let W, H, B, dar, tut = null, elle = false, gor = true, uyku = true, son = 0;
+const bosta = f => { const q = () => window.requestIdleCallback ? requestIdleCallback(f, { timeout: 500 }) : setTimeout(f, 60); document.readyState === 'complete' ? q() : addEventListener('load', q); };
+if (ac) bosta(() => { const mk = $('.mik'), y = $('.y', ac), S = { x: 0, y: 0, a: 0, hx: 0, hy: 0, ha: 0 }; let W, H, B, dar, tut = null, elle = false, gor = true, uyku = true, son = 0, agir = 0, sayac = 0;
   const alan = Alan($('canvas', ac), { renk: [.08, .095, .11], maske: () => { const a = ac.getBoundingClientRect(), b = y.getBoundingClientRect(); return [b.left - a.left - 6, b.top - a.top + 6, b.right - a.left - 30, b.bottom - a.top - 4]; },
     kutup: () => { const c = Math.cos(S.a), s = Math.sin(S.a), q = (px, py, z) => { const dx = px * B, dy = py * B; return [S.x + dx * c - dy * s, S.y + dx * s + dy * c, z]; }; return [q(-.335, .53, 1), q(.335, .53, -1)]; } });
   const yerles = () => { const b = ac.getBoundingClientRect(); W = b.width; H = b.height; dar = W < 821; B = dar ? Math.min(210, W * .52) : Math.min(370, W * .25); mk.style.setProperty('--mb', B + 'px'); if (!elle) { S.hx = dar ? W * .6 : W * .795; S.hy = dar ? H - 192 : H * .45; S.ha = dar ? .5 : .62; } };
-  const kare = z => { const dt = Math.min(.04, (z - son) / 1000 || .016); son = z; const k = 1 - Math.exp(-dt * (tut ? 16 : 4.2)); S.x += (S.hx - S.x) * k; S.y += (S.hy - S.y) * k; S.a += (S.ha - S.a) * k; if (alan && alan.guc < 1) alan.guc = Math.min(1, alan.guc + dt * .8);
-    mk.style.transform = `translate(${S.x}px,${S.y}px) translate(-50%,-50%) rotate(${S.a}rad)`; if (alan) alan.ciz(); const dur = Math.abs(S.hx - S.x) + Math.abs(S.hy - S.y) < .15 && Math.abs(S.ha - S.a) < .0008 && (!alan || alan.guc >= 1); if (gor && !dur) requestAnimationFrame(kare); else uyku = true; };
+  const kare = z => { if (agir > 1 && sayac < 20 && !tut) { sayac = 20; S.x = S.hx; S.y = S.hy; S.a = S.ha; if (alan) alan.guc = 1; } const dt = Math.min(.04, (z - son) / 1000 || .016); son = z; const k = 1 - Math.exp(-dt * (tut ? 16 : 4.2)); S.x += (S.hx - S.x) * k; S.y += (S.hy - S.y) * k; S.a += (S.ha - S.a) * k; if (alan && alan.guc < 1) alan.guc = Math.min(1, alan.guc + dt * .8);
+    mk.style.transform = `translate(${S.x}px,${S.y}px) translate(-50%,-50%) rotate(${S.a}rad)`; mk.classList.add('hazir'); if (alan) { const c0 = performance.now(); alan.ciz(); if (++sayac < 20 && performance.now() - c0 > 11) agir++; } const dur = Math.abs(S.hx - S.x) + Math.abs(S.hy - S.y) < .15 && Math.abs(S.ha - S.a) < .0008 && (!alan || alan.guc >= 1); if (gor && !dur) requestAnimationFrame(kare); else uyku = true; };
   const uyan = () => { if (uyku && gor) { uyku = false; son = performance.now(); requestAnimationFrame(kare); } };
-  yerles(); if (sakin) { S.x = S.hx; S.y = S.hy; S.a = S.ha; } else { S.x = W * 1.25; S.y = -H * .1; S.a = 2.4; if (alan) alan.guc = 0; } uyan();
+  yerles(); if (sakin || alan?.yavas) { S.x = S.hx; S.y = S.hy; S.a = S.ha; } else { S.x = W * 1.25; S.y = -H * .1; S.a = 2.4; if (alan) alan.guc = 0; } uyan();
   addEventListener('resize', () => { yerles(); alan && alan.boyut(); uyan(); }); new IntersectionObserver(([e]) => { gor = e.isIntersecting; uyan(); }).observe(ac);
   mk.addEventListener('pointerdown', e => { const b = ac.getBoundingClientRect(); tut = [e.clientX - b.left - S.x, e.clientY - b.top - S.y]; elle = true; mk.setPointerCapture(e.pointerId); $('.ipu').hidden = true; });
   mk.addEventListener('pointermove', e => { if (!tut) return; const b = ac.getBoundingClientRect(), nx = cl(e.clientX - b.left - tut[0], 0, W), ny = cl(e.clientY - b.top - tut[1], 0, H); S.ha = cl(S.ha + (nx - S.hx) * .0022, -1.6, 2); S.hx = nx; S.hy = ny; uyan(); }); ['pointerup', 'pointercancel'].forEach(q => mk.addEventListener(q, () => { tut = null; uyan(); }));
   if (fare && !sakin) ac.addEventListener('pointermove', e => { if (tut || elle) return; const b = ac.getBoundingClientRect(), dx = (e.clientX - b.left) / W - .5, dy = (e.clientY - b.top) / H - .5; S.hx = W * .795 + dx * 90; S.hy = H * .45 + dy * 90; S.ha = .62 - dx * .55 + dy * .3; uyan(); });
-  if (!fare && !sakin) addEventListener('scroll', () => { if (!elle && gor) { S.ha = .5 + scrollY / H * 1.7; uyan(); } }, { passive: true }); }
+  if (!fare && !sakin) addEventListener('scroll', () => { if (!elle && gor) { S.ha = .5 + scrollY / H * 1.7; uyan(); } }, { passive: true }); });
 
 /* son çağrı: bütün tozlar düğmeye döner */
-$$('.son').forEach(e => { const c = $('canvas', e), b = $('.btn', e); let gx = 0, gy = 0; const a = Alan(c, { renk: [1, 1, 1], sik: .8, maske: () => { const s = e.getBoundingClientRect(), q = $('h2', e).getBoundingClientRect(); return [q.left - s.left + 30, q.top - s.top + 30, q.right - s.left - 30, q.bottom - s.top - 40]; }, kutup: () => { const s = e.getBoundingClientRect(), q = b.getBoundingClientRect(); return [[q.left - s.left + q.width / 2 + gx, q.top - s.top + q.height / 2 + gy, 1.5]]; } }); if (!a) return; let g = sakin ? 1 : 0, cal = false;
-  const don = () => { g = Math.min(1, g + .022); a.guc = g * g; a.ciz(); if (g < 1) requestAnimationFrame(don); }; new IntersectionObserver(([x], o) => { if (x.isIntersecting && !cal) { cal = true; don(); o.disconnect(); } }, { threshold: .35 }).observe(e); a.guc = g; a.ciz(); addEventListener('resize', () => { a.boyut(); a.ciz(); }); });
+$$('.son').forEach(e => {
+  let a, g = 0; const c = $('canvas', e), b = $('.btn', e), h = $('h2', e), yer = x => { const s = e.getBoundingClientRect(), q = x.getBoundingClientRect(); return [q.left - s.left, q.top - s.top, q.width, q.height]; };
+  const kur = () => { a = Alan(c, { renk: [1, 1, 1], sik: .8, maske: () => { const [x, y, w, z] = yer(h); return [x + 30, y + 30, x + w - 30, y + z - 40]; }, kutup: () => { const [x, y, w, z] = yer(b); return [[x + w / 2, y + z / 2, 1.5]]; } }); if (!a) return; if (sakin || a.yavas) g = 1; a.guc = g; a.ciz(); addEventListener('resize', () => { a.boyut(); a.ciz(); }); };
+  const don = () => { g = Math.min(1, g + .022); a.guc = g * g; a.ciz(); if (g < 1) requestAnimationFrame(don); };
+  new IntersectionObserver(([x], o) => { if (x.isIntersecting) { o.disconnect(); kur(); } }, { rootMargin: '500px' }).observe(e);
+  new IntersectionObserver(([x], o) => { if (x.intersectionRatio > .3 && a) { o.disconnect(); if (g < 1) don(); } }, { threshold: [.35, .6, .9] }).observe(e);
+});
 
 /* puan kadranı: 100 toz, puan kadarı hizalanır */
 const renkP = s => s >= 90 ? '#0a7a3f' : s >= 50 ? '#b35900' : '#c2130c';
