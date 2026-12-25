@@ -139,7 +139,24 @@ if (pf) { const gi = $('#adres'), son = $('#sonuc'); let sira = 0, gAdres = ''; 
   const olc = () => { const u = adres(gi.value); if (!u) { hata(gi, adresHata()); gi.focus(); return; } hata(gi, ''); const no = ++sira; gAdres = ''; D.site = u.href; delete D.olc; delete D.puan; sakla(); son.hidden = false; $('h2', son).textContent = u.hostname; son.scrollIntoView({ block: 'nearest' }); google(u, no); ek(u, no); };
   pf.addEventListener('submit', e => { e.preventDefault(); olc(); }); if (D.site) { gi.value = D.site.replace(/^https:\/\//, '').replace(/\/$/, ''); if (D.olc) olc(); } }
 /* yorum hesabı: Google ortalamayı bir ondalığa yuvarlar */
-const hf = $('#hesap'); if (hf) { const he = () => { const r = +$('#simdi').value, n = Math.max(0, Math.round(+$('#adet').value || 0)), h = +$('#hedef').value, H = h - .05, s = $('#sayi'), c = $('#cumle'); $('#so').textContent = r.toLocaleString(yerel, { minimumFractionDigits: 1 }); $('#ho').textContent = h.toLocaleString(yerel, { minimumFractionDigits: 1 }); if (h <= r) { s.textContent = '0'; c.textContent = t('Hedefinize zaten ulaşmışsınız. Daha yüksek bir puan seçin.', 'You are already there. Choose a higher target.'); return; } const x = Math.max(1, Math.ceil(n * (H - r) / (5 - H) - 1e-9)); s.textContent = x.toLocaleString(yerel); c.textContent = t(`${r.toLocaleString(yerel, { minimumFractionDigits: 1 })} puandan ${h.toLocaleString(yerel, { minimumFractionDigits: 1 })} puana çıkmak için yaklaşık ${x.toLocaleString(yerel)} yeni beş yıldızlı yorum gerekir.`, `Going from ${r.toFixed(1)} to ${h.toFixed(1)} takes about ${x.toLocaleString(yerel)} new five-star reviews.`); }; hf.addEventListener('input', he); he();
+const hf = $('#hesap'); if (hf) {
+  // Google puanı tek haneye yuvarlar: hedefte 0,05 altı yeter, şimdiki gerçek ortalama da 0,05 oynayabilir
+  const gerek = (r, n, h) => Math.max(1, Math.ceil(n * Math.round(100 * (h - r) - 5) / Math.round(505 - 100 * h))), bir = x => x.toLocaleString(yerel, { minimumFractionDigits: 1, maximumFractionDigits: 1 }), iki = x => x.toLocaleString(yerel, { minimumFractionDigits: 2, maximumFractionDigits: 2 }), say = x => x.toLocaleString(yerel);
+  const he = () => {
+    const r = +$('#simdi').value, n = Math.min(1e6, Math.max(0, Math.round(+$('#adet').value || 0))), h = +$('#hedef').value, s = $('#sayi'), c = $('#cumle'), a = $('#aralik'), k = $('#kotu');
+    $('#so').textContent = bir(r); $('#ho').textContent = bir(h); a.textContent = k.textContent = '';
+    if (!n) { s.textContent = '?'; s.classList.remove('uzun'); c.textContent = t('Toplam yorum sayınızı yazın.', 'Enter your number of reviews.'); return; }
+    const x = h <= r ? 0 : gerek(r, n, h); s.textContent = say(x); s.classList.toggle('uzun', s.textContent.length > 3);
+    if (!x) c.textContent = t('Hedefinize zaten ulaşmışsınız. Daha yüksek bir puan seçin.', 'You are already there. Choose a higher target.');
+    else {
+      c.textContent = t(`yeni beş yıldızlı yorumla ${bir(r)} puandan ${bir(h)} puana çıkarsınız.`, `new five-star ${x === 1 ? 'review takes' : 'reviews take'} you from ${bir(r)} to ${bir(h)}.`);
+      const az = gerek(Math.min(5, r + .05), n, h), cok = gerek(Math.max(1, r - .05), n, h);
+      if (az !== cok) a.textContent = t(`Google puanı yuvarlayarak gösterir. Gerçek ortalamanıza göre bu sayı ${say(az)} ile ${say(cok)} arasında değişebilir.`, `Google shows a rounded rating. Depending on your true average, the number can be anywhere from ${say(az)} to ${say(cok)}.`);
+    }
+    const y = (r * n + 1) / (n + 1), d = Math.max(1, Math.ceil(Math.round(100 * r - 100) / Math.round(500 - 100 * r)));
+    k.textContent = t(`Bugün bir yıldızlı tek bir yorum gelse ortalamanız ${iki(r)} yerine ${iki(y)} olur. Eski ortalamaya dönmek için ${say(d)} yeni beş yıldız gerekir.`, `If a single one-star review came in today, your average would be ${iki(y)} instead of ${iki(r)}. Getting back takes ${say(d)} new five-star ${d === 1 ? 'review' : 'reviews'}.`);
+  };
+  hf.addEventListener('input', he); he();
   $('#isl').addEventListener('submit', e => { e.preventDefault(); const i = $('#isad'); if (!i.value.trim()) { hata(i, t('İşletmenizin adını ve şehrini yazın.', 'Enter your business name and city.')); i.focus(); return; } window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(i.value.trim()), '_blank', 'noopener'); }); }
 
 /* teklif */
