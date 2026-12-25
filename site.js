@@ -106,6 +106,7 @@ const hata = (el, m) => { let p = document.getElementById(el.id + '-er'); if (!m
 document.addEventListener('input', e => { if (e.target.getAttribute?.('aria-invalid')) hata(e.target, ''); });
 const adres = s => { s = s.trim().replace(/\s+/g, ''); if (!s) return null; if (!/^https?:\/\//i.test(s)) s = 'https://' + s; try { const u = new URL(s); if (!/^[^.].*\.[a-z0-9-]{2,}$/i.test(u.hostname) || /^[\d.]+$/.test(u.hostname) || /\.(local|localhost|test)$/.test(u.hostname) || u.username) return null; u.hash = ''; return u; } catch { return null; } };
 const adresHata = () => t('Site adresini yazın, örneğin isletmeniz.com', 'Enter a website address, for example yourbusiness.com');
+$('#hesap')?.addEventListener('submit', e => e.preventDefault());
 const kf = $('#kisaform'); if (kf) kf.addEventListener('submit', e => { e.preventDefault(); const i = $('input', kf), u = adres(i.value); if (!u) { hata(i, adresHata()); i.focus(); return; } D.site = u.href; D.olc = 1; sakla(); location.href = kf.action; });
 
 /* site karnesi */
