@@ -159,6 +159,22 @@ const hf = $('#hesap'); if (hf) {
   hf.addEventListener('input', he); he();
   $('#isl').addEventListener('submit', e => { e.preventDefault(); const i = $('#isad'); if (!i.value.trim()) { hata(i, t('İşletmenizin adını ve şehrini yazın.', 'Enter your business name and city.')); i.focus(); return; } window.open('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(i.value.trim()), '_blank', 'noopener'); }); }
 
+/* transfer fiyatı denemesi: toplam, ekranda görünen yuvarlanmış satırların toplamıdır */
+const th = $('#trh'); if (th) {
+  const al_ = (id, en_) => cl(Math.round(+$(id).value || 0), 0, en_), tl = x => { const s = Math.abs(x).toLocaleString(yerel); return (x < 0 ? '−' : '') + (EN ? '₺' + s : s + ' ₺'); };
+  const he = () => {
+    const km = al_('#tkm', 999), ac = al_('#tac', 99999), bir = al_('#tbir', 999), don = $('#tdon').checked, gc = $('#tgc').checked, g = al_('#tgece', 100), i = al_('#tind', 100), top = $('#ttop'), dok = $('#tdok'), m = $('#tmsj');
+    if (!km) { top.textContent = '?'; dok.replaceChildren(); m.textContent = t('Mesafeyi yazın, mesaj hazırlansın.', 'Enter a distance to see the message.'); return; }
+    const s = [[t('Açılış ücreti', 'Base fare'), ac], [`${km} km × ${tl(bir)}`, km * bir]]; const tek = () => s.reduce((a, x) => a + x[1], 0);
+    if (gc) s.push([t(`Gece farkı, %${g}`, `Night extra, ${g}%`), Math.round(tek() * g / 100)]);
+    if (don) { s.push([t('Dönüş yolu', 'Return leg'), tek()]); s.push([t(`Dönüş indirimi, %${i}`, `Return discount, ${i}%`), -Math.round(tek() * i / 100)]); }
+    const f = tl(tek()); top.textContent = f;
+    dok.replaceChildren(...s.map(([a, x]) => { const d = document.createElement('div'), p = document.createElement('dt'), q = document.createElement('dd'); p.textContent = a; q.textContent = tl(x); d.append(p, q); return d; }));
+    const y = t(`${don ? 'Gidiş dönüş' : 'Tek yön'}, ${gc ? 'gece' : 'gündüz'}`, `${don ? 'Return' : 'One way'}, ${gc ? 'night' : 'daytime'}`);
+    m.textContent = t(`Transfer talebi\nGüzergâh: Havalimanı → otel, ${km} km\nYolculuk: ${y}\nFiyat: ${f}\nUçuş, ad ve telefon: yolcunun yazdığı bilgiler`, `Transfer request\nRoute: Airport → hotel, ${km} km\nTrip: ${y}\nPrice: ${f}\nFlight, name and phone: as entered by the passenger`);
+  };
+  th.addEventListener('input', he); th.addEventListener('submit', e => e.preventDefault()); he(); }
+
 /* teklif */
 const tf = $('#teklif');
 if (tf) { const AD = JSON.parse($('#kalemler').textContent), OR = { revnak: 'Revnak Mardin', alarga: 'Alarga Kaş', tuy: 'Tüy' }, ul = $('.secili ul'), bos = $('#bos'), yaz = () => { D.k = D.k.filter(k => AD[k]); ul.replaceChildren(...D.k.map(k => { const li = document.createElement('li'), s = document.createElement('span'), b = document.createElement('button'); s.textContent = AD[k]; b.type = 'button'; b.className = 'x'; b.textContent = t('Çıkar', 'Remove'); b.setAttribute('aria-label', t(`${AD[k]}, çıkar`, `Remove ${AD[k]}`)); b.onclick = () => { D.k = D.k.filter(x => x !== k); sakla(); yaz(); }; li.append(s, b); return li; })); bos.hidden = D.k.length > 0; $('#adt').textContent = D.k.length || ''; }; yaz();
